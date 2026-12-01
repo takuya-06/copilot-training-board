@@ -49,7 +49,7 @@ export function formatTime(totalMinutes) {
 }
 
 /**
- * 【未実装】予約1件の入力チェックを行う。
+ * 予約1件の入力チェックを行う。
  *
  * 期待する戻り値: { ok: boolean, message: string }
  *   - 問題がなければ { ok: true, message: '' }
@@ -60,11 +60,32 @@ export function formatTime(totalMinutes) {
  * @returns {{ok: boolean, message: string}}
  */
 export function validateReservation(reservation, config) {
-  throw new Error('未実装: validateReservation');
+  if (!reservation.title || reservation.title.trim() === '') {
+    return { ok: false, message: '会議名を入力してください' };
+  }
+
+  const start = parseTime(reservation.start);
+  const end = parseTime(reservation.end);
+  if (start > end) {
+    return { ok: false, message: '開始時刻が終了時刻より後になっています' };
+  }
+  if (start === end) {
+    return { ok: false, message: '終了時刻は開始時刻より後にしてください' };
+  }
+
+  if (start < parseTime(config.openTime) || end > parseTime(config.closeTime)) {
+    return { ok: false, message: `営業時間内（${config.openTime}〜${config.closeTime}）で予約してください` };
+  }
+
+  if (!config.rooms.some((room) => room.id === reservation.roomId)) {
+    return { ok: false, message: '会議室を選択してください' };
+  }
+
+  return { ok: true, message: '' };
 }
 
 /**
- * 【未実装】2件の予約が時間帯として重なっているかを判定する。
+ * 2件の予約が時間帯として重なっているかを判定する。
  *
  * 判定の前提:
  *   - 会議室（roomId）が異なる場合は重なりとみなさない。
@@ -76,11 +97,14 @@ export function validateReservation(reservation, config) {
  * @returns {boolean} 重なっていれば true
  */
 export function isOverlapping(a, b) {
-  throw new Error('未実装: isOverlapping');
+  if (a.roomId !== b.roomId) {
+    return false;
+  }
+  return parseTime(a.start) < parseTime(b.end) && parseTime(a.end) > parseTime(b.start);
 }
 
 /**
- * 【未実装】指定した会議室の稼働率を求める。
+ * 指定した会議室の稼働率を求める。
  *
  * 期待する戻り値: 0 以上 1 以下の割合（パーセントではありません。0.25 は 25% を表します）。
  * 分母は営業時間の長さ（closeTime - openTime）、分子はその会議室の予約時間の合計です。
@@ -91,7 +115,11 @@ export function isOverlapping(a, b) {
  * @returns {number} 稼働率（0〜1）
  */
 export function calcOccupancyRate(reservations, roomId, config) {
-  throw new Error('未実装: calcOccupancyRate');
+  const reservedMinutes = reservations
+    .filter((r) => r.roomId === roomId)
+    .reduce((sum, r) => sum + (parseTime(r.end) - parseTime(r.start)), 0);
+  const businessMinutes = parseTime(config.closeTime) - parseTime(config.openTime);
+  return reservedMinutes / businessMinutes;
 }
 
 /**
