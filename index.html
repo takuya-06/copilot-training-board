@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>会議室予約ボード</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="page-header">
+    <h1>会議室予約ボード</h1>
+    <p class="page-lead">本日の会議室の予約状況です。空いている時間帯を確認して予約してください。</p>
+  </header>
+
+  <main>
+    <section class="panel" aria-labelledby="board-heading">
+      <h2 id="board-heading">予約状況</h2>
+      <div class="board-scroll">
+        <!-- ボードの中身は app.js が config.js の設定から組み立てます -->
+        <div id="board" class="board"></div>
+      </div>
+      <p id="board-note" class="note"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="form-heading">
+      <h2 id="form-heading">予約を追加</h2>
+      <form id="reservation-form" class="reservation-form" novalidate>
+        <div class="field">
+          <label for="room">会議室</label>
+          <select id="room" name="room" required></select>
+        </div>
+        <div class="field">
+          <label for="start">開始時刻</label>
+          <select id="start" name="start" required></select>
+        </div>
+        <div class="field">
+          <label for="end">終了時刻</label>
+          <select id="end" name="end" required></select>
+        </div>
+        <div class="field field-wide">
+          <label for="title">会議名</label>
+          <input id="title" name="title" type="text" maxlength="40" placeholder="例: 週次定例" required>
+        </div>
+        <div class="field field-actions">
+          <button type="submit" class="primary-button">予約する</button>
+        </div>
+      </form>
+      <p id="form-message" class="form-message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel" aria-labelledby="occupancy-heading">
+      <h2 id="occupancy-heading">稼働率</h2>
+      <ul id="occupancy-list" class="occupancy-list"></ul>
+    </section>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

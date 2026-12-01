@@ -1,0 +1,13 @@
+{
+  "name": "conference-room-reservation-board",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "会議室予約ボード（GitHub Copilot 実践研修の課題）",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "5.1.2"
+  }
+}
