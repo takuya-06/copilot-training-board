@@ -1,5 +1,10 @@
 import { describe, it, expect } from 'vitest';
-import { parseTime, formatTime, initialReservations } from '../logic.js';
+import {
+  parseTime,
+  formatTime,
+  validateReservation,
+  initialReservations,
+} from '../logic.js';
 import { config } from '../config.js';
 
 describe('parseTime', () => {
@@ -17,6 +22,36 @@ describe('parseTime', () => {
 describe('formatTime', () => {
   it('経過分を HH:MM に戻せる', () => {
     expect(formatTime(parseTime(config.openTime))).toBe(config.openTime);
+  });
+});
+
+describe('validateReservation', () => {
+  const reservation = {
+    roomId: config.rooms[0].id,
+    start: '09:30',
+    end: '10:30',
+    title: '定例会議',
+  };
+
+  it('正しい予約を受け付ける', () => {
+    expect(validateReservation(reservation, config)).toEqual({ ok: true, message: '' });
+  });
+
+  it('会議名が空の場合は拒否する', () => {
+    const result = validateReservation({ ...reservation, title: '  ' }, config);
+    expect(result.ok).toBe(false);
+    expect(result.message).toBeTruthy();
+  });
+
+  it('存在しない会議室を拒否する', () => {
+    expect(validateReservation({ ...reservation, roomId: 'unknown' }, config).ok).toBe(false);
+  });
+
+  it('不正な時刻、営業時間外、逆順または刻み外の予約を拒否する', () => {
+    expect(validateReservation({ ...reservation, start: 'invalid' }, config).ok).toBe(false);
+    expect(validateReservation({ ...reservation, start: '08:30' }, config).ok).toBe(false);
+    expect(validateReservation({ ...reservation, start: '10:30', end: '09:30' }, config).ok).toBe(false);
+    expect(validateReservation({ ...reservation, start: '09:10' }, config).ok).toBe(false);
   });
 });
 

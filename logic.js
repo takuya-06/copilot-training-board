@@ -49,7 +49,7 @@ export function formatTime(totalMinutes) {
 }
 
 /**
- * 【未実装】予約1件の入力チェックを行う。
+ * 予約1件の入力チェックを行う。
  *
  * 期待する戻り値: { ok: boolean, message: string }
  *   - 問題がなければ { ok: true, message: '' }
@@ -60,7 +60,41 @@ export function formatTime(totalMinutes) {
  * @returns {{ok: boolean, message: string}}
  */
 export function validateReservation(reservation, config) {
-  throw new Error('未実装: validateReservation');
+  if (typeof reservation.title !== 'string' || reservation.title.trim() === '') {
+    return { ok: false, message: '会議名を入力してください。' };
+  }
+  if (!config.rooms.some((room) => room.id === reservation.roomId)) {
+    return { ok: false, message: '会議室を選択してください。' };
+  }
+
+  let startMinutes;
+  let endMinutes;
+  try {
+    startMinutes = parseTime(reservation.start);
+    endMinutes = parseTime(reservation.end);
+  } catch (error) {
+    if (error instanceof Error) {
+      return { ok: false, message: '開始時刻と終了時刻を正しく入力してください。' };
+    }
+    throw error;
+  }
+
+  const openMinutes = parseTime(config.openTime);
+  const closeMinutes = parseTime(config.closeTime);
+  if (startMinutes >= endMinutes) {
+    return { ok: false, message: '終了時刻は開始時刻より後にしてください。' };
+  }
+  if (startMinutes < openMinutes || endMinutes > closeMinutes) {
+    return { ok: false, message: '予約時間は営業時間内にしてください。' };
+  }
+  if (
+    (startMinutes - openMinutes) % config.slotMinutes !== 0
+    || (endMinutes - openMinutes) % config.slotMinutes !== 0
+  ) {
+    return { ok: false, message: `${config.slotMinutes}分刻みで時刻を指定してください。` };
+  }
+
+  return { ok: true, message: '' };
 }
 
 /**
