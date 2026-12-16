@@ -8,6 +8,7 @@ export const config = {
     { id: 'room-a', name: '会議室A' },
     { id: 'room-b', name: '会議室B' },
     { id: 'room-c', name: '会議室C' },
+    { id: 'room-d', name: '会議室D' },
   ],
 
   // 営業開始時刻（HH:MM）
