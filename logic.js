@@ -114,7 +114,7 @@ export function isOverlapping(a, b) {
 }
 
 /**
- * 【未実装】指定した会議室の稼働率を求める。
+ * 指定した会議室の稼働率を求める。
  *
  * 期待する戻り値: 0 以上 1 以下の割合（パーセントではありません。0.25 は 25% を表します）。
  * 分母は営業時間の長さ（closeTime - openTime）、分子はその会議室の予約時間の合計です。
@@ -125,7 +125,25 @@ export function isOverlapping(a, b) {
  * @returns {number} 稼働率（0〜1）
  */
 export function calcOccupancyRate(reservations, roomId, config) {
-  throw new Error('未実装: calcOccupancyRate');
+  const openMinutes = parseTime(config.openTime);
+  const closeMinutes = parseTime(config.closeTime);
+  const businessMinutes = closeMinutes - openMinutes;
+  if (businessMinutes <= 0) {
+    throw new Error('営業時間の終了時刻は開始時刻より後にしてください。');
+  }
+
+  const reservedMinutes = reservations
+    .filter((reservation) => reservation.roomId === roomId)
+    .reduce((total, reservation) => {
+      const startMinutes = parseTime(reservation.start);
+      const endMinutes = parseTime(reservation.end);
+      if (startMinutes >= endMinutes) {
+        throw new Error('予約の終了時刻は開始時刻より後にしてください。');
+      }
+      return total + endMinutes - startMinutes;
+    }, 0);
+
+  return Math.min(reservedMinutes / businessMinutes, 1);
 }
 
 /**

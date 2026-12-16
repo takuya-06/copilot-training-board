@@ -4,6 +4,7 @@ import {
   formatTime,
   validateReservation,
   initialReservations,
+  calcOccupancyRate,
 } from '../logic.js';
 import { config } from '../config.js';
 
@@ -52,6 +53,40 @@ describe('validateReservation', () => {
     expect(validateReservation({ ...reservation, start: '08:30' }, config).ok).toBe(false);
     expect(validateReservation({ ...reservation, start: '10:30', end: '09:30' }, config).ok).toBe(false);
     expect(validateReservation({ ...reservation, start: '09:10' }, config).ok).toBe(false);
+  });
+});
+
+describe('calcOccupancyRate', () => {
+  const businessHours = { openTime: '09:00', closeTime: '11:00' };
+
+  it('対象会議室の予約時間を営業時間で割った割合を返す', () => {
+    const reservations = [
+      { roomId: 'room-a', start: '09:00', end: '10:00' },
+      { roomId: 'room-a', start: '10:30', end: '11:00' },
+      { roomId: 'room-b', start: '09:00', end: '11:00' },
+    ];
+
+    expect(calcOccupancyRate(reservations, 'room-a', businessHours)).toBe(0.75);
+  });
+
+  it('対象会議室に予約がなければ 0 を返す', () => {
+    expect(calcOccupancyRate([], 'room-a', businessHours)).toBe(0);
+  });
+
+  it('稼働率は営業時間の長さを超えない', () => {
+    const reservations = [
+      { roomId: 'room-a', start: '09:00', end: '11:00' },
+      { roomId: 'room-a', start: '09:00', end: '11:00' },
+    ];
+
+    expect(calcOccupancyRate(reservations, 'room-a', businessHours)).toBe(1);
+  });
+
+  it('営業時間が正の長さでなければ例外になる', () => {
+    expect(() => calcOccupancyRate([], 'room-a', {
+      openTime: '11:00',
+      closeTime: '09:00',
+    })).toThrow();
   });
 });
 
