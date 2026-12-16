@@ -54,6 +54,31 @@
     </section>
   </main>
 
+  <dialog id="reservation-dialog" aria-labelledby="dialog-heading">
+    <h2 id="dialog-heading">予約の変更・削除</h2>
+    <p id="dialog-details"></p>
+    <form id="edit-form" novalidate>
+      <div class="field">
+        <label for="edit-title">会議名</label>
+        <input id="edit-title" name="title" type="text" maxlength="40" placeholder="例: 週次定例">
+      </div>
+      <div class="field">
+        <label for="edit-start">開始時刻</label>
+        <select id="edit-start" required></select>
+      </div>
+      <div class="field">
+        <label for="edit-end">終了時刻</label>
+        <select id="edit-end" required></select>
+      </div>
+      <p id="edit-message" class="form-message" role="status" aria-live="polite"></p>
+      <div class="dialog-actions">
+        <button type="submit" class="primary-button">更新</button>
+        <button id="delete-reservation" type="button" class="danger-button">削除</button>
+        <button id="cancel-edit" type="button" class="secondary-button">キャンセル</button>
+      </div>
+    </form>
+  </dialog>
+
   <script type="module" src="app.js"></script>
 </body>
 </html>

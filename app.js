@@ -24,6 +24,17 @@ const startSelect = document.getElementById('start');
 const endSelect = document.getElementById('end');
 const titleInput = document.getElementById('title');
 const formMessageElement = document.getElementById('form-message');
+const reservationDialog = document.getElementById('reservation-dialog');
+const dialogDetails = document.getElementById('dialog-details');
+const editForm = document.getElementById('edit-form');
+const editTitle = document.getElementById('edit-title');
+const editStart = document.getElementById('edit-start');
+const editEnd = document.getElementById('edit-end');
+const editMessage = document.getElementById('edit-message');
+const deleteButton = document.getElementById('delete-reservation');
+const cancelEditButton = document.getElementById('cancel-edit');
+let editingId = null;
+let dragSelection = null;
 
 // ---------------------------------------------------------------------------
 // 未実装ロジックの呼び出しガード
@@ -101,6 +112,8 @@ function renderBoard() {
       const cell = document.createElement('div');
       cell.className = 'slot';
       cell.style.gridColumn = String(index + 1);
+      cell.dataset.roomId = room.id;
+      cell.dataset.slotIndex = String(index);
       track.appendChild(cell);
     });
 
@@ -117,7 +130,70 @@ function renderBoard() {
     boardElement.appendChild(row);
   });
 
-  boardNoteElement.textContent = `${config.openTime}〜${config.closeTime} / ${config.slotMinutes}分刻み`;
+  boardNoteElement.textContent = `${config.openTime}〜${config.closeTime} / ${config.slotMinutes}分刻み。空き枠をクリックしてドラッグすると予約できます。`;
+}
+
+function updateDragSelection() {
+  boardElement.querySelectorAll('.slot').forEach((slot) => {
+    const index = Number(slot.dataset.slotIndex);
+    slot.classList.toggle(
+      'is-selected',
+      Boolean(
+        dragSelection
+        && slot.dataset.roomId === dragSelection.roomId
+        && index >= Math.min(dragSelection.startIndex, dragSelection.endIndex)
+        && index <= Math.max(dragSelection.startIndex, dragSelection.endIndex),
+      ),
+    );
+  });
+}
+
+function handleBoardMouseDown(event) {
+  const slot = event.target.closest('.slot');
+  if (!slot || event.button !== 0) {
+    return;
+  }
+
+  const index = Number(slot.dataset.slotIndex);
+  dragSelection = {
+    roomId: slot.dataset.roomId,
+    startIndex: index,
+    endIndex: index,
+  };
+  updateDragSelection();
+  event.preventDefault();
+}
+
+function handleBoardMouseOver(event) {
+  if (!dragSelection) {
+    return;
+  }
+
+  const slot = event.target.closest('.slot');
+  if (!slot || slot.dataset.roomId !== dragSelection.roomId) {
+    return;
+  }
+
+  dragSelection.endIndex = Number(slot.dataset.slotIndex);
+  updateDragSelection();
+}
+
+function handleBoardMouseUp() {
+  if (!dragSelection) {
+    return;
+  }
+
+  const { openMinutes, step } = buildSlots();
+  const startIndex = Math.min(dragSelection.startIndex, dragSelection.endIndex);
+  const endIndex = Math.max(dragSelection.startIndex, dragSelection.endIndex) + 1;
+  const roomId = dragSelection.roomId;
+  dragSelection = null;
+  updateDragSelection();
+
+  roomSelect.value = roomId;
+  startSelect.value = formatTime(openMinutes + startIndex * step);
+  endSelect.value = formatTime(openMinutes + endIndex * step);
+  addReservation();
 }
 
 function createBar(reservation, openMinutes, step, slotCount) {
@@ -131,12 +207,67 @@ function createBar(reservation, openMinutes, step, slotCount) {
     return null;
   }
 
-  const bar = document.createElement('div');
+  const bar = document.createElement('button');
+  bar.type = 'button';
   bar.className = 'reservation-bar';
   bar.style.gridColumn = `${clampedStart + 1} / ${clampedEnd + 1}`;
   bar.textContent = reservation.title;
   bar.title = `${reservation.title}（${reservation.start}〜${reservation.end}）`;
+  bar.setAttribute('aria-label', `${bar.title}を変更または削除`);
+  bar.addEventListener('click', () => openReservationDialog(reservation));
   return bar;
+}
+
+function openReservationDialog(reservation) {
+  editingId = reservation.id;
+  const room = config.rooms.find((item) => item.id === reservation.roomId);
+  dialogDetails.textContent = `${room.name}「${reservation.title}」`;
+  editTitle.value = reservation.title;
+  editStart.value = reservation.start;
+  editEnd.value = reservation.end;
+  editMessage.textContent = '';
+  editMessage.className = 'form-message';
+  reservationDialog.showModal();
+}
+
+function handleEdit(event) {
+  event.preventDefault();
+  const reservation = reservations.find((item) => item.id === editingId);
+  const candidate = {
+    ...reservation,
+    title: editTitle.value.trim() || '空',
+    start: editStart.value.trim(),
+    end: editEnd.value.trim(),
+  };
+  const validation = validateReservation(candidate, config);
+  if (!validation.ok) {
+    editMessage.textContent = validation.message;
+    editMessage.className = 'form-message is-error';
+    return;
+  }
+  if (reservations.some((item) => item.id !== editingId && isOverlapping(candidate, item))) {
+    editMessage.textContent = '同じ会議室で時間帯が重複しています。';
+    editMessage.className = 'form-message is-error';
+    return;
+  }
+
+  reservations = reservations.map((item) => item.id === editingId ? candidate : item);
+  reservationDialog.close();
+  renderBoard();
+  renderOccupancy();
+  showMessage(`「${candidate.title}」の予約を更新しました。`, 'success');
+}
+
+function handleDelete() {
+  const reservation = reservations.find((item) => item.id === editingId);
+  if (!window.confirm(`「${reservation.title}」（${reservation.start}〜${reservation.end}）を削除しますか？`)) {
+    return;
+  }
+  reservations = reservations.filter((item) => item.id !== editingId);
+  reservationDialog.close();
+  renderBoard();
+  renderOccupancy();
+  showMessage(`「${reservation.title}」の予約を削除しました。`, 'success');
 }
 
 // ---------------------------------------------------------------------------
@@ -147,16 +278,35 @@ function renderOccupancy() {
   occupancyListElement.textContent = '';
   config.rooms.forEach((room) => {
     const item = document.createElement('li');
+    const label = document.createElement('span');
+    label.className = 'occupancy-label';
+    label.textContent = `${room.name}: `;
+
+    const result = callLogic(calcOccupancyRate, [reservations, room.id, config]);
+    let displayValue = '—（未実装）';
+    if (result.implemented) {
+      const percent = Math.round(result.value * 100);
+      const bar = document.createElement('div');
+      bar.className = 'occupancy-bar';
+      bar.setAttribute('role', 'meter');
+      bar.setAttribute('aria-label', `${room.name}の稼働率`);
+      bar.setAttribute('aria-valuemin', '0');
+      bar.setAttribute('aria-valuemax', '100');
+      bar.setAttribute('aria-valuenow', String(percent));
+      bar.setAttribute('aria-valuetext', `${percent}%`);
+
+      const fill = document.createElement('span');
+      fill.className = 'occupancy-fill';
+      fill.style.width = `${percent}%`;
+      bar.appendChild(fill);
+      item.appendChild(bar);
+      displayValue = `${percent}%`;
+    }
+
     const value = document.createElement('span');
     value.className = 'occupancy-value';
-
-    // 【フック】calcOccupancyRate が実装されると、ここに稼働率が表示されます。
-    const result = callLogic(calcOccupancyRate, [reservations, room.id, config]);
-    value.textContent = result.implemented
-      ? `${Math.round(result.value * 100)}%`
-      : '—（未実装）';
-
-    item.textContent = `${room.name}: `;
+    value.textContent = displayValue;
+    item.prepend(label);
     item.appendChild(value);
     occupancyListElement.appendChild(item);
   });
@@ -177,14 +327,14 @@ function renderFormOptions() {
     roomSelect.appendChild(option);
   });
 
-  startSelect.textContent = '';
+  [startSelect, editStart].forEach((select) => { select.textContent = ''; });
   for (let minutes = openMinutes; minutes + step <= closeMinutes; minutes += step) {
-    startSelect.appendChild(createTimeOption(minutes));
+    [startSelect, editStart].forEach((select) => select.appendChild(createTimeOption(minutes)));
   }
 
-  endSelect.textContent = '';
+  [endSelect, editEnd].forEach((select) => { select.textContent = ''; });
   for (let minutes = openMinutes + step; minutes <= closeMinutes; minutes += step) {
-    endSelect.appendChild(createTimeOption(minutes));
+    [endSelect, editEnd].forEach((select) => select.appendChild(createTimeOption(minutes)));
   }
 }
 
@@ -206,7 +356,10 @@ function showMessage(text, kind) {
 
 function handleSubmit(event) {
   event.preventDefault();
+  addReservation();
+}
 
+function addReservation() {
   const title = titleInput.value.trim();
   const candidate = {
     id: `r${nextId}`,
@@ -253,3 +406,9 @@ renderFormOptions();
 renderBoard();
 renderOccupancy();
 formElement.addEventListener('submit', handleSubmit);
+boardElement.addEventListener('mousedown', handleBoardMouseDown);
+boardElement.addEventListener('mouseover', handleBoardMouseOver);
+document.addEventListener('mouseup', handleBoardMouseUp);
+editForm.addEventListener('submit', handleEdit);
+deleteButton.addEventListener('click', handleDelete);
+cancelEditButton.addEventListener('click', () => reservationDialog.close());

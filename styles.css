@@ -112,6 +112,11 @@ body {
 .slot {
   grid-row: 1;
   border-right: 1px solid var(--grid-line-color);
+  cursor: crosshair;
+}
+
+.slot.is-selected {
+  background: rgb(63 127 189 / 24%);
 }
 
 .slot:last-child {
@@ -133,6 +138,7 @@ body {
   z-index: 1;
   margin: 4px 1px;
   padding: 0 6px;
+  border: 0;
   border-radius: 4px;
   background: var(--bar-color);
   color: var(--bar-text-color);
@@ -141,6 +147,8 @@ body {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  text-align: left;
+  cursor: pointer;
 }
 
 /* ---- フォーム ---- */
@@ -191,6 +199,48 @@ body {
   filter: brightness(0.93);
 }
 
+.secondary-button,
+.danger-button {
+  padding: 7px 18px;
+  font-size: 0.95rem;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.danger-button {
+  background: #b52e20;
+  color: #fff;
+  border-color: #b52e20;
+}
+
+dialog {
+  max-width: min(440px, calc(100% - 32px));
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  padding: 20px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 45%);
+}
+
+dialog h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+dialog .field {
+  margin-top: 12px;
+}
+
+.dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
 .form-message {
   margin: 12px 0 0;
   min-height: 1.6em;
@@ -217,15 +267,33 @@ body {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px 24px;
+  display: grid;
+  gap: 10px;
 }
 
 .occupancy-list li {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 2fr) 3.5rem;
+  align-items: center;
+  gap: 12px;
   font-size: 0.9rem;
 }
 
 .occupancy-value {
   font-weight: bold;
+  text-align: right;
+}
+
+.occupancy-bar {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #e5e9ef;
+}
+
+.occupancy-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent-color);
 }
