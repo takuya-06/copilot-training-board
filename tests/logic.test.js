@@ -3,6 +3,7 @@ import {
   parseTime,
   formatTime,
   validateReservation,
+  isOverlapping,
   initialReservations,
   calcOccupancyRate,
 } from '../logic.js';
@@ -23,6 +24,36 @@ describe('parseTime', () => {
 describe('formatTime', () => {
   it('経過分を HH:MM に戻せる', () => {
     expect(formatTime(parseTime(config.openTime))).toBe(config.openTime);
+  });
+});
+
+describe('isOverlapping', () => {
+  it('同じ会議室で時間帯が重なる予約を判定する', () => {
+    expect(isOverlapping(
+      { roomId: 'room-a', start: '09:00', end: '10:30' },
+      { roomId: 'room-a', start: '10:00', end: '11:00' },
+    )).toBe(true);
+  });
+
+  it('別の会議室なら重ならない', () => {
+    expect(isOverlapping(
+      { roomId: 'room-a', start: '09:00', end: '10:00' },
+      { roomId: 'room-b', start: '09:30', end: '10:30' },
+    )).toBe(false);
+  });
+
+  it('端点が接する予約は重ならない', () => {
+    expect(isOverlapping(
+      { roomId: 'room-a', start: '09:00', end: '10:00' },
+      { roomId: 'room-a', start: '10:00', end: '11:00' },
+    )).toBe(false);
+  });
+
+  it('片方を完全に含む予約も重なる', () => {
+    expect(isOverlapping(
+      { roomId: 'room-a', start: '09:00', end: '12:00' },
+      { roomId: 'room-a', start: '10:00', end: '11:00' },
+    )).toBe(true);
   });
 });
 

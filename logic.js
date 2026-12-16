@@ -98,7 +98,7 @@ export function validateReservation(reservation, config) {
 }
 
 /**
- * 【未実装】2件の予約が時間帯として重なっているかを判定する。
+ * 2件の予約が時間帯として重なっているかを判定する。
  *
  * 判定の前提:
  *   - 会議室（roomId）が異なる場合は重なりとみなさない。
@@ -110,7 +110,16 @@ export function validateReservation(reservation, config) {
  * @returns {boolean} 重なっていれば true
  */
 export function isOverlapping(a, b) {
-  throw new Error('未実装: isOverlapping');
+  if (a.roomId !== b.roomId) {
+    return false;
+  }
+
+  const aStart = parseTime(a.start);
+  const aEnd = parseTime(a.end);
+  const bStart = parseTime(b.start);
+  const bEnd = parseTime(b.end);
+
+  return aStart < bEnd && bStart < aEnd;
 }
 
 /**
