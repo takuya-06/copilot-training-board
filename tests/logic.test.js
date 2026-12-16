@@ -69,10 +69,9 @@ describe('validateReservation', () => {
     expect(validateReservation(reservation, config)).toEqual({ ok: true, message: '' });
   });
 
-  it('会議名が空の場合は拒否する', () => {
+  it('会議名が空でも受け付ける', () => {
     const result = validateReservation({ ...reservation, title: '  ' }, config);
-    expect(result.ok).toBe(false);
-    expect(result.message).toBeTruthy();
+    expect(result).toEqual({ ok: true, message: '' });
   });
 
   it('存在しない会議室を拒否する', () => {

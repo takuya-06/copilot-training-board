@@ -207,12 +207,13 @@ function showMessage(text, kind) {
 function handleSubmit(event) {
   event.preventDefault();
 
+  const title = titleInput.value.trim();
   const candidate = {
     id: `r${nextId}`,
     roomId: roomSelect.value,
     start: startSelect.value,
     end: endSelect.value,
-    title: titleInput.value.trim(),
+    title: title || '空',
   };
 
   // 【フック】validateReservation が実装されると、ここで入力チェックが働きます。

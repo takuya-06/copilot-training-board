@@ -54,14 +54,15 @@ export function formatTime(totalMinutes) {
  * 期待する戻り値: { ok: boolean, message: string }
  *   - 問題がなければ { ok: true, message: '' }
  *   - 問題があれば { ok: false, message: '<利用者に見せる日本語のメッセージ>' }
+ *   - 会議名が空でも有効（画面側で「空」として予約する）
  *
  * @param {{roomId: string, start: string, end: string, title: string}} reservation 検査する予約
  * @param {{rooms: Array<{id: string, name: string}>, openTime: string, closeTime: string, slotMinutes: number}} config ボードの構成設定
  * @returns {{ok: boolean, message: string}}
  */
 export function validateReservation(reservation, config) {
-  if (typeof reservation.title !== 'string' || reservation.title.trim() === '') {
-    return { ok: false, message: '会議名を入力してください。' };
+  if (typeof reservation.title !== 'string') {
+    return { ok: false, message: '会議名は文字列で指定してください。' };
   }
   if (!config.rooms.some((room) => room.id === reservation.roomId)) {
     return { ok: false, message: '会議室を選択してください。' };
